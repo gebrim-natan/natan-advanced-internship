@@ -1,67 +1,44 @@
-"use client";
+import "../../styles/for-you.css";
+import {
+  getRecommendedBooks,
+  getSelectedBook,
+  getSuggestedBooks,
+} from "../../lib/books";
+import Sidebar from "../../components/books/Sidebar";
+import SearchBar from "../../components/books/SearchBar";
+import SelectedBook from "../../components/books/SelectedBook";
+import BookSection from "../../components/books/BookSection";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { onAuthStateChanged, signOut, User } from "firebase/auth";
-import { auth } from "../../lib/firebase";
-
-export default function ForYouPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (!currentUser) {
-        router.push("/");
-        return;
-      }
-
-      setUser(currentUser);
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [router]);
-
-  const handleLogout = async () => {
-    await signOut(auth);
-    router.push("/");
-  };
-
-  if (isLoading) {
-    return (
-      <main style={{ padding: "40px 24px" }}>
-        <h1>Loading...</h1>
-      </main>
-    );
-  }
+export default async function ForYouPage() {
+  const [selectedBook, recommendedBooks, suggestedBooks] = await Promise.all([
+    getSelectedBook(),
+    getRecommendedBooks(),
+    getSuggestedBooks(),
+  ]);
 
   return (
-    <main style={{ padding: "40px 24px" }}>
-      <h1>For You</h1>
-      <p>
-        {user?.isAnonymous
-          ? "You are logged in as a guest."
-          : `You are logged in as ${user?.email}.`}
-      </p>
+    <main className="for-you-page">
+      <Sidebar />
 
-      <button
-        onClick={handleLogout}
-        style={{
-          marginTop: "16px",
-          height: "40px",
-          padding: "0 16px",
-          border: "none",
-          borderRadius: "4px",
-          backgroundColor: "#2bd97c",
-          color: "#032b41",
-          cursor: "pointer",
-          fontWeight: 600,
-        }}
-      >
-        Logout
-      </button>
+      <div className="wrapper">
+        <SearchBar />
+
+        <div className="for-you-page__content">
+          <SelectedBook book={selectedBook} />
+
+          <BookSection
+            title="Recommended For You"
+            subTitle="We think you’ll like these"
+            books={recommendedBooks}
+          />
+
+          <BookSection
+            title="Suggested Books"
+            subTitle="Browse those books"
+            books={suggestedBooks}
+          />
+        </div>
+      </div>
     </main>
   );
 }
